@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Giriş · Kararsızım{% endblock %}
+
+{% block content %}
+<section class="card form-card">
+  <h1>Tekrar hoş geldin</h1>
+  <form method="post" novalidate>
+    {% include "accounts/_form_fields.html" %}
+    <button class="button button-block" type="submit">Giriş yap</button>
+  </form>
+  <p class="form-footer">Hesabın yok mu? <a href="{% url 'accounts:signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Kayıt ol</a></p>
+</section>
+{% endblock %}

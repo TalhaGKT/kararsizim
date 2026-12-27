@@ -93,6 +93,13 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --- Kimlik doğrulama ---
 AUTH_USER_MODEL = "accounts.User"
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "polls:home"
+LOGOUT_REDIRECT_URL = "polls:home"
+
+if RUNNING_TESTS:
+    # Gerçek parola özetleme bilerek yavaştır; testlerde hızlısı yeter.
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

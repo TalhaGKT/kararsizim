@@ -34,8 +34,9 @@ Lint aracı ve build adımı yoktur. İlk kurulum (`.env` oluşturma) README.md'
 
 - `config/settings.py` `.env`'i kendisi yükler. `SECRET_KEY` yoksa uygulama (testler dahil) açılmaz; `DEBUG` verilmezse `False` sayılır.
 - Veritabanını `settings.py` seçer: `manage.py test` her zaman SQLite, aksi halde `DATABASE_URL` doluysa PostgreSQL, boşsa `db.sqlite3`. Testler PostgreSQL'e özgü davranışı yakalamaz.
-- `User.save()` e-posta ve kullanıcı adını küçük harfe çevirir; `bulk_create` ve `QuerySet.update()` bunu atlar. Kullanıcı adı doğrulayıcısı ise yalnızca küçük harf kabul eder, bu yüzden formlar değeri doğrulamadan **önce** küçültmelidir.
-- Giriş e-postası büyük/küçük harfe duyarlı aranır; giriş formu e-postayı küçük harfe çevirmelidir.
+- `User.save()` e-posta ve kullanıcı adını küçük harfe çevirir; `bulk_create` ve `QuerySet.update()` bunu atlar. Kullanıcı adı doğrulayıcısı ise yalnızca küçük harf kabul eder, bu yüzden formlar değeri `clean_<alan>` içinde, doğrulamadan **önce** küçültür (`accounts/forms.py`).
+- Giriş e-postası büyük/küçük harfe duyarlı aranır; `LoginForm` onu küçültür. `/yonetim/` girişi Django'nun kendi formunu kullanır, orada e-posta küçük harfle yazılmalıdır.
+- Yerel `.env` canlı Supabase'i gösterebilir. Elle deneme yaparken ortamda `DATABASE_URL` boş verilirse (`DATABASE_URL= ` / `$env:DATABASE_URL=' '`) SQLite kullanılır.
 - `asgi.py` bilerek yoktur: Vercel giriş noktasını `WSGI_APPLICATION` ayarından bulur.
 - Şablonlar uygulama klasörlerinde değil, kökteki `templates/<uygulama>/` altındadır.
 
@@ -106,7 +107,9 @@ kararsizim/
 | `password` | Django hash'ler, en az 8 karakter, Django parola doğrulayıcıları açık |
 
 - `USERNAME_FIELD = "email"`, `REQUIRED_FIELDS = ["username"]` (giriş e-posta + parola ile).
-- Ayrılmış adlar alınamaz: `admin`, `root`, `kararsizim`, `destek`, `moderator`.
+- Ayrılmış adlar alınamaz: `admin`, `root`, `kararsizim`, `destek`, `moderator`, `moderasyon`, `yonetici`, `yonetim`, `sistem`, `support`, `info` (`accounts/forms.py`).
+- Kayıtlı e-postayla kayıt denenirse bu açıkça söylenir; girişte ise e-postanın mı parolanın mı yanlış olduğu söylenmez.
+- Oturum 2 hafta açık kalır (Django varsayılanı), "Beni hatırla" kutusu yoktur.
 
 ### polls.Poll
 | Alan | Tip |
@@ -276,7 +279,7 @@ DATABASES["default"]["OPTIONS"] = {"prepare_threshold": None, "sslmode": "requir
 **Kabul kriterleri:**
 - [x] `runserver` ile ana sayfa açılıyor
 - [x] Migration'lar Supabase'e uygulandı
-- [ ] Vercel adresinde sayfa CSS ile birlikte açılıyor
+- [x] Vercel adresinde sayfa CSS ile birlikte açılıyor
 - [x] Supabase Data API kapalı veya RLS açık
 
 **Prompt:**
@@ -286,9 +289,9 @@ DATABASES["default"]["OPTIONS"] = {"prepare_threshold": None, "sslmode": "requir
 **Yapılacaklar:** kayıt, giriş, çıkış, form doğrulamaları, Türkçe hata mesajları, menünün oturuma göre değişmesi, testler.
 
 **Kabul kriterleri:**
-- [ ] Kullanıcı adı + e-posta + parola ile kayıt olunuyor ve otomatik giriş yapılıyor
-- [ ] Aynı e-posta veya kullanıcı adı (büyük/küçük harf farkıyla bile) ikinci kez alınamıyor
-- [ ] E-posta hiçbir sayfada görünmüyor
+- [x] Kullanıcı adı + e-posta + parola ile kayıt olunuyor ve otomatik giriş yapılıyor
+- [x] Aynı e-posta veya kullanıcı adı (büyük/küçük harf farkıyla bile) ikinci kez alınamıyor
+- [x] E-posta hiçbir sayfada görünmüyor
 
 **Prompt:**
 > CLAUDE.md'ye göre Faz 1'i (üyelik) uygula. Testleri yaz ve çalıştır.
@@ -334,8 +337,8 @@ Oy ve anket için hız sınırlama, anket bildirme (şikâyet), anket süresi, k
 > Not: Site geniş kitleye duyurulmadan önce hız sınırlama, şikâyet özelliği, parola sıfırlama ve gizlilik metni (KVKK) ele alınmalı.
 
 ## Durum
-- [ ] Faz 0
-- [ ] Faz 1
+- [x] Faz 0
+- [x] Faz 1
 - [ ] Faz 2
 - [ ] Faz 3
 - [ ] Faz 4

@@ -15,6 +15,18 @@
   <header class="site-header">
     <nav class="container" aria-label="Ana menü">
       <a class="logo" href="{% url 'polls:home' %}">Kararsızım <span aria-hidden="true">🤔</span></a>
+      <div class="nav-actions">
+        {% if user.is_authenticated %}
+        <span class="nav-user">@{{ user.username }}</span>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button class="button button-ghost" type="submit">Çıkış</button>
+        </form>
+        {% else %}
+        <a class="button button-ghost" href="{% url 'accounts:login' %}">Giriş</a>
+        <a class="button" href="{% url 'accounts:signup' %}">Kayıt ol</a>
+        {% endif %}
+      </div>
     </nav>
   </header>
   <main id="icerik" class="container">

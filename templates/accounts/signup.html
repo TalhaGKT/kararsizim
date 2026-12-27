@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Kayıt ol · Kararsızım{% endblock %}
+
+{% block content %}
+<section class="card form-card">
+  <h1>Aramıza katıl</h1>
+  <form method="post" novalidate>
+    {% include "accounts/_form_fields.html" %}
+    <button class="button button-block" type="submit">Kayıt ol</button>
+  </form>
+  <p class="form-footer">Zaten üye misin? <a href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Giriş yap</a></p>
+</section>
+{% endblock %}
