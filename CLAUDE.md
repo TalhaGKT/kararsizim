@@ -41,6 +41,7 @@ Lint aracı ve build adımı yoktur. İlk kurulum (`.env` oluşturma) README.md'
 - Herkese açık her sorgu `Poll.objects.visible()` ile başlar, yoksa gizlenen anketler sızar; kart basan sayfalar `for_cards()` ile N+1 sorguyu önler.
 - Seçenekler formda aynı `option` adıyla gönderilir; doğrulamaları Django alanı olarak değil `PollForm.clean()` içindedir.
 - Yönetici kendi hesabını panelden silemez (`accounts/admin.py`); yayınlanmış anket panelden de düzenlenemez, yalnızca gizlenir veya silinir.
+- Oylama kuralları `polls/voting.py` içindedir. Kart şablonu `prepare_cards()`'ın eklediği alanları (`can_vote`, `show_results`, `total_votes`) bekler; kart basan her yeni sayfa onu çağırmalı ve yanıtı `ensure_voter_cookie()` ile döndürmelidir.
 - `main`'e push canlıya yayınlar ama migration çalıştırmaz: yeni migration varsa **önce** Supabase'e uygulanır, sonra push edilir.
 - Şablonlar uygulama klasörlerinde değil, kökteki `templates/<uygulama>/` altındadır.
 
@@ -315,10 +316,10 @@ DATABASES["default"]["OPTIONS"] = {"prepare_threshold": None, "sslmode": "requir
 **Yapılacaklar:** Vote modeli, `voter_token` çerezi, oy API'si, `vote.js` ile sayfa yenilenmeden oy verme ve sonuç çubukları.
 
 **Kabul kriterleri:**
-- [ ] Üye olmadan oy verilebiliyor
-- [ ] Aynı kişi ikinci kez oy veremiyor (çıkış yaparak da)
-- [ ] Başka ankete ait seçenek reddediliyor
-- [ ] Sayfa yenilendiğinde oy ve sonuçlar korunuyor
+- [x] Üye olmadan oy verilebiliyor
+- [x] Aynı kişi ikinci kez oy veremiyor (çıkış yaparak da)
+- [x] Başka ankete ait seçenek reddediliyor
+- [x] Sayfa yenilendiğinde oy ve sonuçlar korunuyor
 
 **Prompt:**
 > CLAUDE.md'ye göre Faz 3'ü uygula. Bölüm 5'teki oylama kurallarının her biri için test yaz.
@@ -344,5 +345,5 @@ Oy ve anket için hız sınırlama, anket bildirme (şikâyet), anket süresi, k
 - [x] Faz 0
 - [x] Faz 1
 - [x] Faz 2
-- [ ] Faz 3
+- [x] Faz 3
 - [ ] Faz 4

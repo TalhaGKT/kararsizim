@@ -138,7 +138,8 @@ a { color: var(--primary); }
 .button-block { width: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
-  .button { transition: none; }
+  .button,
+  .option .option-bar { transition: none; }
   .button:active { transform: none; }
 }
 
@@ -300,18 +301,104 @@ main { padding-block: 32px 64px; }
 .options {
   display: grid;
   gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .option {
-  padding: 12px 16px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
   border-left: 6px solid var(--option-color);
   border-radius: 12px;
   background: color-mix(in srgb, var(--option-color) 16%, #FFFFFF);
   font-weight: 600;
+}
+
+.option > * { position: relative; }
+
+.option .option-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: color-mix(in srgb, var(--option-color) 42%, #FFFFFF);
+  transition: width .6s ease;
+}
+
+.option-label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 10px;
   overflow-wrap: anywhere;
+}
+
+.option-label span { min-width: 0; }
+
+.option-label:has(input) { cursor: pointer; }
+
+.option-label input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.option:has(input:checked),
+.option:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--primary); }
+
+.option-mark {
+  flex: none;
+  font-weight: 800;
+}
+
+.option-result {
+  flex: none;
+  padding-right: 12px;
+  font-size: .875rem;
+}
+
+.option-result:empty { display: none; }
+
+.poll-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 14px;
+}
+
+.poll-total {
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.vote-form .button:disabled {
+  background: #E9E6F2;
+  color: var(--muted);
+}
+
+.vote-status {
+  margin: 8px 0 0;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.vote-status:empty { display: none; }
+
+.vote-status.is-error { color: #B4233F; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .option-1 { --option-color: var(--primary); }

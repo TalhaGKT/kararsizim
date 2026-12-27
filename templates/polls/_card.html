@@ -5,13 +5,29 @@
     <time datetime="{{ poll.created_at|date:'c' }}" title="{{ poll.created_at|date:'j F Y H:i' }}">{{ poll.created_at|naturaltime }}</time>
   </p>
   {% if is_detail %}
-  <h1 class="poll-question">{{ poll.question }}</h1>
+  <h1 class="poll-question" id="soru-{{ poll.pk }}">{{ poll.question }}</h1>
   {% else %}
-  <h2 class="poll-question"><a href="{{ poll.get_absolute_url }}">{{ poll.question }}</a></h2>
+  <h2 class="poll-question" id="soru-{{ poll.pk }}"><a href="{{ poll.get_absolute_url }}">{{ poll.question }}</a></h2>
   {% endif %}
-  <ul class="options">
-    {% for option in poll.options.all %}
-    <li class="option option-{{ option.position }}">{{ option.text }}</li>
-    {% endfor %}
-  </ul>
+  <form class="vote-form" method="post" action="{% url 'polls:vote' poll.pk %}" autocomplete="off">
+    {% csrf_token %}
+    <div class="options" role="group" aria-labelledby="soru-{{ poll.pk }}">
+      {% for option in poll.options.all %}
+      <div class="option option-{{ option.position }}" data-option-id="{{ option.pk|stringformat:'d' }}">
+        <span class="option-bar" aria-hidden="true"{% if poll.show_results %} style="width: {{ option.percent }}%"{% endif %}></span>
+        <label class="option-label">
+          {% if poll.can_vote %}<input type="radio" name="option" value="{{ option.pk|stringformat:'d' }}">{% endif %}
+          <span>{{ option.text }}</span>
+        </label>
+        <span class="option-mark"{% if option.pk != poll.voted_option_id %} hidden{% endif %}>✓<span class="visually-hidden"> Senin oyun</span></span>
+        <span class="option-result">{% if poll.show_results %}%{{ option.percent }} · {{ option.vote_count }} oy{% endif %}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="poll-footer">
+      <span class="poll-total">Toplam {{ poll.total_votes }} oy</span>
+      {% if poll.can_vote %}<button class="button" type="submit" disabled>Oy ver</button>{% endif %}
+    </div>
+    <p class="vote-status" role="status" tabindex="-1"></p>
+  </form>
 </article>

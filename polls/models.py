@@ -14,7 +14,9 @@ class PollQuerySet(models.QuerySet):
 
     def for_cards(self):
         """Anket kartının ihtiyaç duyduğu ilişkileri tek seferde getirir."""
-        return self.select_related("author").prefetch_related("options")
+        return self.select_related("author").prefetch_related(
+            models.Prefetch("options", queryset=Option.objects.with_votes())
+        )
 
 
 class Poll(models.Model):
@@ -44,12 +46,19 @@ class Poll(models.Model):
         return reverse("polls:detail", args=[self.pk])
 
 
+class OptionQuerySet(models.QuerySet):
+    def with_votes(self):
+        return self.annotate(vote_count=models.Count("votes"))
+
+
 class Option(models.Model):
     poll = models.ForeignKey(
         Poll, on_delete=models.CASCADE, related_name="options", verbose_name="anket"
     )
     text = models.CharField("metin", max_length=80)
     position = models.PositiveSmallIntegerField("sıra")
+
+    objects = OptionQuerySet.as_manager()
 
     class Meta:
         verbose_name = "seçenek"
@@ -65,3 +74,41 @@ class Option(models.Model):
 
     def __str__(self):
         return self.text
+
+
+class Vote(models.Model):
+    poll = models.ForeignKey(
+        Poll, on_delete=models.CASCADE, related_name="votes", verbose_name="anket"
+    )
+    option = models.ForeignKey(
+        Option, on_delete=models.CASCADE, related_name="votes", verbose_name="seçenek"
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="votes",
+        null=True,
+        blank=True,
+        verbose_name="üye",
+    )
+    voter_token = models.UUIDField("tarayıcı numarası")
+    created_at = models.DateTimeField("oy zamanı", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "oy"
+        verbose_name_plural = "oylar"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["poll", "user"],
+                condition=models.Q(user__isnull=False),
+                name="vote_once_per_user",
+            ),
+            models.UniqueConstraint(
+                fields=["poll", "voter_token"],
+                condition=models.Q(user__isnull=True),
+                name="vote_once_per_visitor",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.poll_id} → {self.option_id}"

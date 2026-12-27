@@ -1,11 +1,15 @@
 from datetime import timedelta
+from unittest.mock import patch
+from uuid import uuid4
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.db import IntegrityError, transaction
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 
-from .models import Option, Poll
+from .models import Option, Poll, Vote
+from .voting import COOKIE_NAME
 
 User = get_user_model()
 
@@ -60,7 +64,9 @@ class HomePageTests(TestCase):
     def test_query_count_does_not_grow_with_polls(self):
         for i in range(5):
             create_poll(create_user(f"uye_{i}"))
-        with self.assertNumQueries(3):  # sayım, anket + kullanıcı, seçenekler
+        with self.assertNumQueries(3):  # sayım, anket + kullanıcı, seçenekler + oylar
+            self.client.get(self.url)
+        with self.assertNumQueries(4):  # çerez artık var: ayrıca kendi oyları
             self.client.get(self.url)
 
     def test_user_input_is_escaped(self):
@@ -231,3 +237,191 @@ class PollAdminTests(TestCase):
             reverse("admin:polls_poll_delete", args=[self.poll.pk]), {"post": "yes"}
         )
         self.assertFalse(Poll.objects.exists())
+
+
+class VoteTests(TestCase):
+    def setUp(self):
+        self.author = create_user("sahip")
+        self.member = create_user("uye")
+        self.poll = create_poll(self.author)
+        self.first, self.second = self.poll.options.all()
+
+    def vote(self, option=None, client=None, poll=None):
+        option_id = option.pk if isinstance(option, Option) else option
+        return (client or self.client).post(
+            reverse("polls:vote", args=[(poll or self.poll).pk]),
+            {"option_id": option_id},
+            content_type="application/json",
+        )
+
+    def assert_already_voted(self, response, option):
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["error"], "Zaten oy kullandın.")
+        self.assertEqual(response.json()["voted_option_id"], option.pk)
+        self.assertIn("total_votes", response.json())
+
+    def test_visitor_can_vote_and_gets_results(self):
+        for _ in range(2):
+            self.vote(self.first, client=Client())
+        response = self.vote(self.second)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {
+                "voted_option_id": self.second.pk,
+                "total_votes": 3,
+                "options": [
+                    {"id": self.first.pk, "votes": 2, "percent": 67},
+                    {"id": self.second.pk, "votes": 1, "percent": 33},
+                ],
+            },
+        )
+        self.assertIsNone(Vote.objects.latest("pk").user)
+
+    def test_visitor_cannot_vote_twice_or_change_vote(self):
+        self.vote(self.first)
+        self.assert_already_voted(self.vote(self.second), self.first)
+        self.assertEqual(Vote.objects.get().option, self.first)
+
+    def test_member_cannot_vote_twice_even_from_another_browser(self):
+        self.client.force_login(self.member)
+        self.vote(self.first)
+        self.assertEqual(Vote.objects.get().user, self.member)
+        other_browser = Client()
+        other_browser.force_login(self.member)
+        self.assert_already_voted(self.vote(self.second, client=other_browser), self.first)
+
+    def test_member_cannot_vote_again_after_logout(self):
+        self.client.force_login(self.member)
+        self.vote(self.first)
+        self.client.post(reverse("accounts:logout"))
+        self.assert_already_voted(self.vote(self.second), self.first)
+        self.assertEqual(Vote.objects.count(), 1)
+
+    def test_visitor_cannot_vote_again_after_login(self):
+        self.vote(self.first)
+        self.client.force_login(self.member)
+        self.assert_already_voted(self.vote(self.second), self.first)
+
+    def test_two_members_can_share_a_browser(self):
+        self.client.force_login(self.member)
+        self.vote(self.first)
+        self.client.force_login(self.author)
+        self.assertEqual(self.vote(self.second).status_code, 200)
+        self.assertEqual(Vote.objects.count(), 2)
+
+    def test_one_vote_per_poll_not_per_site(self):
+        other = create_poll(self.author, "Başka bir soru?")
+        self.vote(self.first)
+        self.assertEqual(self.vote(other.options.first(), poll=other).status_code, 200)
+
+    def test_author_can_vote_on_own_poll(self):
+        self.client.force_login(self.author)
+        self.assertEqual(self.vote(self.first).status_code, 200)
+
+    def test_invalid_options_are_rejected(self):
+        foreign = create_poll(self.author, "Başka bir soru?").options.first()
+        for option in (foreign, 0, -1, 10**30, None, True, str(self.first.pk), [], {}):
+            with self.subTest(option=option):
+                self.assertEqual(self.vote(option).status_code, 400)
+        for body in ("", "bozuk", "[]", "null", "{}", b"\xff"):
+            with self.subTest(body=body):
+                response = self.client.post(
+                    reverse("polls:vote", args=[self.poll.pk]),
+                    body,
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 400)
+        self.assertFalse(Vote.objects.exists())
+
+    def test_hidden_and_unknown_polls_return_404(self):
+        Poll.objects.update(is_hidden=True)
+        self.assertEqual(self.vote(self.first).status_code, 404)
+        url = reverse("polls:vote", args=[999])
+        self.assertEqual(
+            self.client.post(url, "{}", content_type="application/json").status_code, 404
+        )
+
+    def test_simultaneous_vote_is_reported_as_already_voted(self):
+        self.vote(self.first)
+        # İlk kontrol diğer isteğin oyunu henüz görmemiş gibi: veritabanı kısıtı devreye girer.
+        with patch("django.db.models.query.QuerySet.exists", return_value=False):
+            response = self.vote(self.second)
+        self.assert_already_voted(response, self.first)
+        self.assertEqual(Vote.objects.count(), 1)
+
+    def test_database_prevents_duplicate_votes(self):
+        token = uuid4()
+        for user in (None, self.member):
+            data = {"poll": self.poll, "option": self.first, "user": user, "voter_token": token}
+            Vote.objects.create(**data)
+            with self.subTest(user=user), self.assertRaises(IntegrityError):
+                with transaction.atomic():
+                    Vote.objects.create(**data)
+
+    def test_vote_requires_post_and_csrf_token(self):
+        self.assertEqual(
+            self.client.get(reverse("polls:vote", args=[self.poll.pk])).status_code, 405
+        )
+        self.assertEqual(
+            self.vote(self.first, client=Client(enforce_csrf_checks=True)).status_code, 403
+        )
+
+    @override_settings(SESSION_COOKIE_SECURE=True)
+    def test_cookie_is_protected_and_given_before_voting(self):
+        cookie = self.client.get(self.poll.get_absolute_url()).cookies[COOKIE_NAME]
+        self.assertTrue(cookie["httponly"])
+        self.assertTrue(cookie["secure"])
+        self.assertEqual(cookie["samesite"], "Lax")
+        self.assertEqual(cookie["max-age"], 60 * 60 * 24 * 365)
+        # Sonraki sayfa numarayı değiştirmez.
+        self.assertNotIn(COOKIE_NAME, self.client.get(reverse("polls:home")).cookies)
+
+    def test_forged_cookie_is_ignored(self):
+        self.vote(self.first)
+        token = Vote.objects.get().voter_token
+        forger = Client()
+        forger.cookies[COOKIE_NAME] = str(token)
+        self.assertEqual(self.vote(self.second, client=forger).status_code, 200)
+        self.assertNotEqual(Vote.objects.latest("pk").voter_token, token)
+
+
+class ResultVisibilityTests(TestCase):
+    def setUp(self):
+        self.author = create_user("sahip")
+        self.poll = create_poll(self.author)
+        self.option = self.poll.options.first()
+        for _ in range(3):
+            Vote.objects.create(poll=self.poll, option=self.option, voter_token=uuid4())
+        self.urls = (reverse("polls:home"), self.poll.get_absolute_url())
+
+    def test_only_total_is_visible_before_voting(self):
+        for url in self.urls:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, "Toplam 3 oy")
+                self.assertContains(response, 'type="radio"', count=2)
+                self.assertNotContains(response, "%100")
+                self.assertNotContains(response, "width:")
+
+    def test_author_sees_results_without_voting_and_can_still_vote(self):
+        self.client.force_login(self.author)
+        for url in self.urls:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, "%100 · 3 oy")
+                self.assertContains(response, 'type="radio"', count=2)
+
+    def test_vote_and_results_survive_reload(self):
+        self.client.post(
+            reverse("polls:vote", args=[self.poll.pk]),
+            {"option_id": self.option.pk},
+            content_type="application/json",
+        )
+        for url in self.urls:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, "%100 · 4 oy")
+                self.assertNotContains(response, 'type="radio"')
+                self.assertContains(response, 'class="option-mark">', count=1)
+                self.assertContains(response, 'class="option-mark" hidden>', count=1)

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}{{ poll.question }} · Kararsızım{% endblock %}
 
@@ -6,3 +7,5 @@
 {% include "polls/_card.html" with is_detail=True %}
 <p class="form-footer"><a href="{% url 'polls:home' %}">← Tüm anketler</a></p>
 {% endblock %}
+
+{% block scripts %}<script src="{% static 'js/vote.js' %}" defer></script>{% endblock %}
