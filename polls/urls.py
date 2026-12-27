@@ -10,5 +10,6 @@ urlpatterns = [
     path("anket/<int:poll_id>/", views.poll_detail, name="detail"),
     path("anket/<int:poll_id>/oy/", views.poll_vote, name="vote"),
     path("anket/<int:poll_id>/sil/", views.poll_delete, name="delete"),
+    path("anket/<int:poll_id>/sikayet/", views.poll_report, name="report"),
     path("anketlerim/", views.my_polls, name="mine"),
 ]

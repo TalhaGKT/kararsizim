@@ -37,13 +37,13 @@ def ensure_voter_cookie(request, response):
     return response
 
 
-def previous_votes(user, token):
-    """Bu kişinin tekrar oy vermesini engelleyen oylar."""
+def previous_entries(model, user, token):
+    """Bu kişinin tekrar oy vermesini (Vote) veya şikâyet etmesini (Report) engelleyen kayıtlar."""
     if user.is_authenticated:
-        return Vote.objects.filter(Q(user=user) | Q(voter_token=token, user__isnull=True))
+        return model.objects.filter(Q(user=user) | Q(voter_token=token, user__isnull=True))
     if token is None:
-        return Vote.objects.none()
-    return Vote.objects.filter(voter_token=token)
+        return model.objects.none()
+    return model.objects.filter(voter_token=token)
 
 
 def vote_results(options):
@@ -65,7 +65,7 @@ def vote_note(user, vote):
 
 def prepare_cards(polls, request):
     """Kart şablonunun kullandığı oy bilgilerini anketlere ekler."""
-    votes = previous_votes(request.user, read_voter_token(request)).filter(poll__in=polls)
+    votes = previous_entries(Vote, request.user, read_voter_token(request)).filter(poll__in=polls)
     votes_by_poll = {}
     for vote in votes:
         # Üyenin hem kendi oyu hem bu tarayıcının üyeliksiz oyu olabilir; kendi oyu önceliklidir.

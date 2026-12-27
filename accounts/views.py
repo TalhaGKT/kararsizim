@@ -9,6 +9,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import FormView
 
 from .forms import LoginForm, SignupForm
+from .ratelimit import LIMIT_MESSAGE, is_limited, record_hit
 
 
 @method_decorator([sensitive_post_parameters(), never_cache], name="dispatch")
@@ -23,6 +24,9 @@ class SignupView(RedirectURLMixin, FormView):
         return super().dispatch(request, *args, **kwargs)
 
     def form_valid(self, form):
+        if is_limited(self.request, "signup"):
+            form.add_error(None, LIMIT_MESSAGE)
+            return self.form_invalid(form)
         try:
             with transaction.atomic():
                 user = form.save()
@@ -30,6 +34,7 @@ class SignupView(RedirectURLMixin, FormView):
             # Form doğrulandıktan hemen sonra aynı bilgiler başka bir istekle kaydedildi.
             form.add_error(None, "Bu kullanıcı adı veya e-posta az önce kaydedildi.")
             return self.form_invalid(form)
+        record_hit(self.request, "signup")
         login(self.request, user)
         return redirect(self.get_success_url())
 

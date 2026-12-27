@@ -1,12 +1,16 @@
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import authenticate, get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.test import Client, TestCase
+from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 
 from .forms import RESERVED_USERNAMES, SignupForm
+from .models import RateLimitHit
+from .ratelimit import LIMIT_MESSAGE, LIMITS, client_network, is_limited, record_hit
 
 User = get_user_model()
 PASSWORD = "cok-gizli-parola-1"
@@ -217,3 +221,76 @@ class LoginLogoutTests(TestCase):
         self.assertContains(response, reverse("accounts:logout"))
         self.assertNotContains(response, reverse("accounts:signup"))
         self.assertNotContains(response, self.user.email)
+
+
+class RateLimitTests(TestCase):
+    def request(self, address="203.0.113.5"):
+        return RequestFactory().get("/", REMOTE_ADDR=address)
+
+    def hit(self, action, count, request=None):
+        for _ in range(count):
+            record_hit(request or self.request(), action)
+
+    def test_limit_applies_per_address_and_action(self):
+        self.hit("vote", 59)
+        self.assertFalse(is_limited(self.request(), "vote"))
+        self.hit("vote", 1)
+        self.assertTrue(is_limited(self.request(), "vote"))
+        self.assertFalse(is_limited(self.request("203.0.113.6"), "vote"))
+        self.assertFalse(is_limited(self.request(), "login"))
+
+    def test_limit_ends_after_window(self):
+        self.hit("vote", 60)
+        RateLimitHit.objects.update(created_at=timezone.now() - timedelta(minutes=11))
+        self.assertFalse(is_limited(self.request(), "vote"))
+
+    def test_address_is_not_stored_and_old_hits_are_deleted(self):
+        self.hit("vote", 1)
+        self.assertNotIn("203.0.113.5", RateLimitHit.objects.get().key)
+        RateLimitHit.objects.update(created_at=timezone.now() - timedelta(days=1, minutes=1))
+        self.hit("vote", 1)
+        self.assertEqual(RateLimitHit.objects.count(), 1)
+
+    def test_ipv6_neighbours_share_a_limit(self):
+        first, second, other = (
+            client_network(self.request(address))
+            for address in ("2001:db8:1:1::1", "2001:db8:1:1:ffff::2", "2001:db8:1:2::1")
+        )
+        self.assertEqual(first, second)
+        self.assertNotEqual(first, other)
+
+    @override_settings(CLIENT_IP_HEADER="HTTP_X_REAL_IP")
+    def test_production_reads_address_from_vercel_header(self):
+        request = RequestFactory().get("/", REMOTE_ADDR="10.0.0.1", HTTP_X_REAL_IP="203.0.113.9")
+        self.assertEqual(client_network(request), "203.0.113.9")
+
+    def test_failed_logins_block_both_login_pages(self):
+        user = User.objects.create_superuser(
+            username="yetkili", email="yetkili@example.com", password=PASSWORD
+        )
+        pages = (reverse("accounts:login"), reverse("admin:login"))
+        good = {"username": user.email, "password": PASSWORD}
+        for i in range(LIMITS["login"][0]):
+            response = self.client.post(pages[i % 2], {**good, "password": "yanlis"})
+            self.assertNotContains(response, LIMIT_MESSAGE)
+        for page in pages:
+            with self.subTest(page=page):
+                self.assertContains(self.client.post(page, good), LIMIT_MESSAGE)
+        RateLimitHit.objects.all().delete()
+        self.assertEqual(self.client.post(pages[0], good).status_code, 302)
+        self.assertFalse(RateLimitHit.objects.exists())  # doğru giriş sayılmaz
+
+    def test_signup_limit(self):
+        limit = LIMITS["signup"][0]
+        for i in range(limit + 1):
+            response = Client().post(
+                reverse("accounts:signup"),
+                {
+                    "username": f"yeni_{i}",
+                    "email": f"yeni_{i}@example.com",
+                    "password1": PASSWORD,
+                    "password2": PASSWORD,
+                },
+            )
+        self.assertContains(response, LIMIT_MESSAGE)
+        self.assertEqual(User.objects.count(), limit)

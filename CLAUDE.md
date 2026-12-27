@@ -42,6 +42,7 @@ Lint aracı ve build adımı yoktur. İlk kurulum (`.env` oluşturma) README.md'
 - Seçenekler formda aynı `option` adıyla gönderilir; doğrulamaları Django alanı olarak değil `PollForm.clean()` içindedir.
 - Yönetici kendi hesabını panelden silemez (`accounts/admin.py`); yayınlanmış anket panelden de düzenlenemez, yalnızca gizlenir veya silinir.
 - Oylama kuralları `polls/voting.py` içindedir. Kart şablonu `prepare_cards()`'ın eklediği alanları (`can_vote`, `show_results`, `total_votes`) bekler; kart basan her yeni sayfa onu çağırmalı ve yanıtı `ensure_voter_cookie()` ile döndürmelidir.
+- Hız sınırları `accounts/ratelimit.py` içindeki `LIMITS`'tedir ve veritabanında sayılır. Ziyaretçi adresi `CLIENT_IP_HEADER` ayarından okunur; canlıda Vercel'in yazdığı `X-Real-IP`'dir, site başka bir yere taşınırsa bu ayar gözden geçirilmelidir.
 - `check --deploy` iki uyarı verir (W004 HSTS, W008 HTTPS yönlendirmesi); ikisini de Vercel sağladığı için ayar eklenmedi.
 - `500.html` bağlamsız basılır (`request`, `user` yok); şablonunda bunlara güvenme.
 - `main`'e push canlıya yayınlar ama migration çalıştırmaz: yeni migration varsa **önce** Supabase'e uygulanır, sonra push edilir.
@@ -68,6 +69,7 @@ Lint aracı ve build adımı yoktur. İlk kurulum (`.env` oluşturma) README.md'
 | Kendi anketini silme | ❌ | ✅ |
 
 ### Prototip kapsamı dışında
+(Şikâyet ve hız sınırı Faz 5A'da eklendi.)
 Takip, yorum, beğeni, bildirim, mesajlaşma, resim yükleme, sosyal medya ile giriş, e-posta doğrulama, parola sıfırlama, mobil uygulama.
 
 ## 2. Teknoloji
@@ -168,6 +170,21 @@ Koşullu benzersizlik kısıtları:
 - Kullanıcı kendi anketine oy verebilir.
 - Bilinen sınır: çerezi silen ziyaretçi tekrar oy verebilir. Prototip için kabul edildi.
 
+### Hız sınırı
+| İşlem | Sınır | Kime göre |
+|---|---|---|
+| Anket açma | günde 10 (silinenler de sayılır) | üye |
+| Oy | 10 dakikada 60 | internet bağlantısı |
+| Kayıt | saatte 10 | internet bağlantısı |
+| Hatalı giriş (`/giris/` ve `/yonetim/`) | 10 dakikada 20 | internet bağlantısı |
+| Şikâyet | saatte 20 | internet bağlantısı |
+
+IP adresi açık saklanmaz; `SECRET_KEY` ile özeti tutulur ve bir günden eski kayıtlar sonraki işlemde silinir.
+
+### Şikâyet
+- Üye ve ziyaretçi şikâyet edebilir; bir kişi aynı anketi bir kez şikâyet eder, kendi anketini edemez.
+- Şikâyet anketi kendiliğinden gizlemez; yönetici panelden gizler veya "incelendi" olarak kapatır.
+
 ## 6. Sayfalar ve URL'ler
 
 | URL | Yöntem | Açıklama | Erişim |
@@ -178,6 +195,7 @@ Koşullu benzersizlik kısıtları:
 | `/anket/<id>/oy/` | POST | Oy ver (JSON) | Herkes |
 | `/anket/yeni/` | GET, POST | Anket oluştur | Üye |
 | `/anket/<id>/sil/` | POST | Anketi sil | Sahibi |
+| `/anket/<id>/sikayet/` | POST | Anketi şikâyet et | Herkes (sahibi hariç) |
 | `/anketlerim/` | GET | Kendi anketlerim | Üye |
 | `/kayit/` | GET, POST | Kayıt (kullanıcı adı, e-posta, parola, parola tekrar) | Ziyaretçi |
 | `/giris/` | GET, POST | Giriş | Ziyaretçi |
@@ -200,7 +218,7 @@ Başarılı yanıt (200):
   ]
 }
 ```
-Hatalar: `400` geçersiz seçenek, `404` anket yok, `409` zaten oy verilmiş (güncel sonuçlarla birlikte).
+Hatalar: `400` geçersiz seçenek, `404` anket yok, `409` zaten oy verilmiş (güncel sonuçlarla birlikte), `429` hız sınırı.
 
 ## 7. Arayüz Tasarımı
 
@@ -338,10 +356,15 @@ DATABASES["default"]["OPTIONS"] = {"prepare_threshold": None, "sslmode": "requir
 **Prompt:**
 > CLAUDE.md'ye göre Faz 4'ü uygula ve yayına hazırlık kontrolü yap.
 
-### Faz 5 — Sonraki fikirler (şimdilik yapma)
-Oy ve anket için hız sınırlama, anket bildirme (şikâyet), anket süresi, kategoriler, arama, e-posta doğrulama ve parola sıfırlama, yorumlar, paylaşım görselleri.
+### Faz 5 — Duyuru öncesi eksikler
+- **5A:** hız sınırlama ve şikâyet
+- **5B:** parola sıfırlama (e-posta servisi seçilecek)
+- **5C:** gizlilik metni (KVKK)
 
-> Not: Site geniş kitleye duyurulmadan önce hız sınırlama, şikâyet özelliği, parola sıfırlama ve gizlilik metni (KVKK) ele alınmalı.
+> Not: Site geniş kitleye duyurulmadan önce üçü de tamamlanmalı.
+
+### Sonraki fikirler (şimdilik yapma)
+Anket süresi, kategoriler, arama, e-posta doğrulama, yorumlar, paylaşım görselleri.
 
 ## Durum
 - [x] Faz 0
@@ -349,3 +372,6 @@ Oy ve anket için hız sınırlama, anket bildirme (şikâyet), anket süresi, k
 - [x] Faz 2
 - [x] Faz 3
 - [x] Faz 4
+- [x] Faz 5A
+- [ ] Faz 5B
+- [ ] Faz 5C

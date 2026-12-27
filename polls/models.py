@@ -118,3 +118,47 @@ class Vote(models.Model):
 
     def __str__(self):
         return f"{self.poll_id} → {self.option_id}"
+
+
+class Report(models.Model):
+    class Reason(models.TextChoices):
+        INAPPROPRIATE = "inappropriate", "Uygunsuz içerik"
+        INSULT = "insult", "Hakaret"
+        SPAM = "spam", "Spam"
+        OTHER = "other", "Diğer"
+
+    poll = models.ForeignKey(
+        Poll, on_delete=models.CASCADE, related_name="reports", verbose_name="anket"
+    )
+    reason = models.CharField("neden", max_length=20, choices=Reason.choices)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="reports",
+        null=True,
+        blank=True,
+        verbose_name="şikâyet eden üye",
+    )
+    voter_token = models.UUIDField("tarayıcı numarası")
+    created_at = models.DateTimeField("şikâyet zamanı", auto_now_add=True)
+    is_reviewed = models.BooleanField("incelendi", default=False)
+
+    class Meta:
+        verbose_name = "şikâyet"
+        verbose_name_plural = "şikâyetler"
+        ordering = ["is_reviewed", "-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["poll", "user"],
+                condition=models.Q(user__isnull=False),
+                name="report_once_per_user",
+            ),
+            models.UniqueConstraint(
+                fields=["poll", "voter_token"],
+                condition=models.Q(user__isnull=True),
+                name="report_once_per_visitor",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.poll}: {self.get_reason_display()}"

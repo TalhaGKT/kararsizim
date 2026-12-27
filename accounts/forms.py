@@ -1,7 +1,9 @@
 from django import forms
+from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
 
 from .models import User
+from .ratelimit import LIMIT_MESSAGE, is_limited, record_hit
 
 # Site yetkilisi gibi görünmeyi engellemek için alınamayan adlar.
 RESERVED_USERNAMES = {
@@ -46,7 +48,24 @@ class SignupForm(BaseUserCreationForm):
         return self.cleaned_data["email"].lower()
 
 
-class LoginForm(AuthenticationForm):
+class LimitedLoginMixin:
+    """Çok sayıda hatalı denemeden sonra doğru parolayı da bir süre kabul etmez."""
+
+    def clean(self):
+        if is_limited(self.request, "login"):
+            raise forms.ValidationError(LIMIT_MESSAGE, code="limited")
+        try:
+            return super().clean()
+        except forms.ValidationError:
+            record_hit(self.request, "login")
+            raise
+
+
+class AdminLoginForm(LimitedLoginMixin, AdminAuthenticationForm):
+    pass
+
+
+class LoginForm(LimitedLoginMixin, AuthenticationForm):
     # Django bu alana "username" der; bizde değeri e-postadır (USERNAME_FIELD).
     username = forms.EmailField(
         label="E-posta",

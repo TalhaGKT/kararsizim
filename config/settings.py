@@ -124,7 +124,10 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # --- Production güvenliği ---
+CLIENT_IP_HEADER = "REMOTE_ADDR"  # Hız sınırı için ziyaretçinin adresi.
 if not DEBUG:
+    # Vercel bu başlığı kendisi yazar, ziyaretçi değiştiremez.
+    CLIENT_IP_HEADER = "HTTP_X_REAL_IP"
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

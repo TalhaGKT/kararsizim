@@ -35,3 +35,14 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.username
+
+
+class RateLimitHit(models.Model):
+    """Hız sınırı sayacı; kayıtlar bir gün sonra silinir (accounts/ratelimit.py)."""
+
+    action = models.CharField(max_length=20)
+    key = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["action", "key", "created_at"], name="rate_limit_lookup")]

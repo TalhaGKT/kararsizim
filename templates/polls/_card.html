@@ -43,12 +43,26 @@
     <span class="copy-status" role="status"></span>
     {% endif %}
     {% if poll.can_delete %}
-    <details class="poll-delete">
+    <details class="poll-panel poll-delete">
       <summary>Anketi sil</summary>
       <form method="post" action="{% url 'polls:delete' poll.pk %}">
         {% csrf_token %}
         <p>Anket ve aldığı oylar kalıcı olarak silinecek. Emin misin?</p>
         <button class="button button-danger" type="submit">Evet, sil</button>
+      </form>
+    </details>
+    {% else %}
+    <details class="poll-panel">
+      <summary>Şikâyet et</summary>
+      <form method="post" action="{% url 'polls:report' poll.pk %}">
+        {% csrf_token %}
+        <label>Neden
+          <select name="reason" required>
+            <option value="">Seç…</option>
+            {% for value, label in report_reasons %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+          </select>
+        </label>
+        <button class="button" type="submit">Gönder</button>
       </form>
     </details>
     {% endif %}

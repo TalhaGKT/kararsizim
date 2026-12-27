@@ -8,7 +8,9 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 
-from .models import Option, Poll, Vote
+from accounts.ratelimit import LIMIT_MESSAGE, LIMITS
+
+from .models import Option, Poll, Report, Vote
 from .voting import COOKIE_NAME
 
 User = get_user_model()
@@ -582,3 +584,106 @@ class ErrorPageTests(TestCase):
             response = self.client.get(reverse("polls:home"))
         self.assertContains(response, "Bir sorun oluştu", status_code=500)
         self.assertNotContains(response, "Giriş", status_code=500)
+
+
+class PollLimitTests(TestCase):
+    def test_daily_poll_limit_counts_deleted_polls_and_keeps_form(self):
+        self.client.force_login(create_user())
+        data = {"question": "Bugün ne yapsam?", "option": ["Sinema", "Restoran"]}
+        for _ in range(LIMITS["poll"][0]):
+            self.assertEqual(self.client.post(reverse("polls:create"), data).status_code, 302)
+        Poll.objects.all().delete()
+        response = self.client.post(reverse("polls:create"), data)
+        self.assertContains(response, "Bir günde en fazla 10 anket")
+        self.assertContains(response, "Restoran")
+        self.assertFalse(Poll.objects.exists())
+        self.client.force_login(create_user("baska"))
+        self.assertEqual(self.client.post(reverse("polls:create"), data).status_code, 302)
+
+    def test_vote_limit(self):
+        poll = create_poll(create_user())
+        data = {"option_id": poll.options.first().pk}
+        url = reverse("polls:vote", args=[poll.pk])
+        with patch.dict(LIMITS, {"vote": (2, timedelta(minutes=10))}):
+            for expected in (200, 200, 429):
+                response = Client().post(url, data, content_type="application/json")
+                self.assertEqual(response.status_code, expected)
+        self.assertEqual(response.json(), {"error": LIMIT_MESSAGE})
+        self.assertEqual(Vote.objects.count(), 2)
+
+
+class ReportTests(TestCase):
+    def setUp(self):
+        self.author = create_user("sahip")
+        self.member = create_user("uye")
+        self.poll = create_poll(self.author)
+        self.url = reverse("polls:report", args=[self.poll.pk])
+
+    def report(self, reason="spam", client=None):
+        return (client or self.client).post(self.url, {"reason": reason}, follow=True)
+
+    def test_visitor_and_member_can_report_once(self):
+        for user in (None, self.member):
+            with self.subTest(user=user):
+                client = Client()
+                if user:
+                    client.force_login(user)
+                self.assertContains(self.report(client=client), "yöneticiye iletildi")
+                self.assertContains(self.report("insult", client), "zaten şikâyet ettin")
+                self.assertEqual(Report.objects.get(user=user).reason, "spam")
+
+    def test_report_does_not_hide_poll(self):
+        self.report()
+        self.assertFalse(Poll.objects.get().is_hidden)
+
+    def test_invalid_reason_is_rejected(self):
+        for reason in ("", "yok"):
+            self.assertContains(self.report(reason), "Şikâyet nedenini seçmelisin")
+        self.assertFalse(Report.objects.exists())
+
+    def test_author_cannot_report_own_poll_and_does_not_see_button(self):
+        detail = self.poll.get_absolute_url()
+        self.assertContains(self.client.get(detail), self.url)
+        self.client.force_login(self.author)
+        self.assertNotContains(self.client.get(detail), self.url)
+        self.report()
+        self.assertFalse(Report.objects.exists())
+
+    def test_hidden_poll_and_get_requests_are_rejected(self):
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+        Poll.objects.update(is_hidden=True)
+        self.assertEqual(self.report().status_code, 404)
+
+    def test_requires_csrf_token(self):
+        self.assertEqual(self.report(client=Client(enforce_csrf_checks=True)).status_code, 403)
+
+    def test_simultaneous_report_is_not_an_error(self):
+        self.report()
+        with patch("django.db.models.query.QuerySet.exists", return_value=False):
+            self.assertContains(self.report(), "zaten şikâyet ettin")
+        self.assertEqual(Report.objects.count(), 1)
+
+    def test_report_limit(self):
+        with patch.dict(LIMITS, {"report": (1, timedelta(hours=1))}):
+            self.report()
+            self.assertContains(self.report(client=Client()), LIMIT_MESSAGE)
+        self.assertEqual(Report.objects.count(), 1)
+
+    def test_admin_lists_hides_and_closes(self):
+        self.report()
+        other = create_poll(self.author, "Başka bir soru?")
+        kept = Report.objects.create(poll=other, reason="other", voter_token=uuid4())
+        self.client.force_login(create_user("yetkili", is_staff=True, is_superuser=True))
+        url = reverse("admin:polls_report_changelist")
+        response = self.client.get(url)
+        self.assertContains(response, self.poll.question)
+        self.assertNotContains(response, self.author.email)
+        reported = Report.objects.get(poll=self.poll)
+        for action, report in (("hide_reported_polls", reported), ("mark_reviewed", kept)):
+            self.client.post(url, {"action": action, "_selected_action": [report.pk]})
+        self.poll.refresh_from_db()
+        other.refresh_from_db()
+        self.assertTrue(self.poll.is_hidden)
+        self.assertFalse(other.is_hidden)
+        self.assertFalse(Report.objects.filter(is_reviewed=False).exists())
+        self.assertEqual(self.client.get(reverse("admin:polls_report_add")).status_code, 403)

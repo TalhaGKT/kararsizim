@@ -38,7 +38,7 @@
   </header>
   <main id="icerik" class="container">
     {% for message in messages %}
-    <p class="notice" role="status">{{ message }}</p>
+    <p class="notice notice-{{ message.level_tag }}" role="status">{{ message }}</p>
     {% endfor %}
     {% block content %}{% endblock %}
   </main>
