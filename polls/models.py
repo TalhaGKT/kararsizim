@@ -12,6 +12,12 @@ class PollQuerySet(models.QuerySet):
         """Herkese açık sayfalarda gösterilebilen anketler."""
         return self.filter(is_hidden=False)
 
+    def popular(self):
+        """En çok oy alan üstte; eşitlikte yeni olan önce gelir."""
+        return self.annotate(vote_total=models.Count("votes")).order_by(
+            "-vote_total", "-created_at", "-pk"
+        )
+
     def for_cards(self):
         """Anket kartının ihtiyaç duyduğu ilişkileri tek seferde getirir."""
         return self.select_related("author").prefetch_related(

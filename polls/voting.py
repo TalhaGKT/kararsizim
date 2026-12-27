@@ -61,6 +61,7 @@ def prepare_cards(polls, request):
     for poll in polls:
         poll.total_votes = vote_results(poll.options.all())
         poll.voted_option_id = voted_options.get(poll.pk)
-        poll.can_vote = poll.voted_option_id is None
-        poll.show_results = not poll.can_vote or poll.author_id == request.user.pk
+        poll.can_vote = poll.voted_option_id is None and not poll.is_hidden
+        poll.can_delete = poll.author_id == request.user.pk
+        poll.show_results = not poll.can_vote or poll.can_delete
     return polls

@@ -1,11 +1,16 @@
 {% extends "base.html" %}
-{% load static %}
 
 {% block content %}
 <section class="hero">
   <h1>Kararsız mı kaldın?</h1>
   <p>Sor, insanlar oylasın. Sen de rahatla.</p>
 </section>
+{% if page.paginator.count %}
+<nav class="sort" aria-label="Sıralama">
+  <a href="{% url 'polls:home' %}"{% if not is_popular %} aria-current="page"{% endif %}>En yeni</a>
+  <a href="{% url 'polls:home' %}?sirala=populer"{% if is_popular %} aria-current="page"{% endif %}>Popüler</a>
+</nav>
+{% endif %}
 {% for poll in page %}
 {% include "polls/_card.html" %}
 {% empty %}
@@ -13,13 +18,7 @@
   <p>Henüz anket yok. İlk kararsız sen ol!</p>
 </section>
 {% endfor %}
-{% if page.has_other_pages %}
-<nav class="pagination" aria-label="Sayfalar">
-  {% if page.has_previous %}<a class="button button-ghost" href="?sayfa={{ page.previous_page_number }}" rel="prev">← Daha yeni</a>{% endif %}
-  <span>Sayfa {{ page.number }} / {{ page.paginator.num_pages }}</span>
-  {% if page.has_next %}<a class="button button-ghost" href="?sayfa={{ page.next_page_number }}" rel="next">Daha eski →</a>{% endif %}
-</nav>
-{% endif %}
+{% include "polls/_pagination.html" %}
 {% endblock %}
 
-{% block scripts %}<script src="{% static 'js/vote.js' %}" defer></script>{% endblock %}
+{% block scripts %}{% include "polls/_scripts.html" %}{% endblock %}

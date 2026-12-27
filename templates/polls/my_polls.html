@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Anketlerim · Kararsızım{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>Anketlerim</h1>
+</section>
+{% for poll in page %}
+{% include "polls/_card.html" %}
+{% empty %}
+<section class="card empty-state">
+  <p>Henüz anket açmadın.</p>
+  <a class="button" href="{% url 'polls:create' %}">İlk anketini oluştur</a>
+</section>
+{% endfor %}
+{% include "polls/_pagination.html" %}
+{% endblock %}
+
+{% block scripts %}{% include "polls/_scripts.html" %}{% endblock %}

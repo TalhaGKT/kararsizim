@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Bir sorun oluştu · Kararsızım{% endblock %}
+
+{# Django bu sayfayı oturum bilgisi olmadan basar; menü yanlış bilgi vermesin. #}
+{% block menu %}{% endblock %}
+
+{% block content %}
+<section class="card empty-state">
+  <h1>Bir sorun oluştu</h1>
+  <p>Sorun bizden kaynaklanıyor. Biraz sonra tekrar dene.</p>
+  <a class="button" href="{% url 'polls:home' %}">Ana sayfaya dön</a>
+</section>
+{% endblock %}

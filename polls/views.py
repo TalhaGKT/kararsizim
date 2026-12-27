@@ -1,6 +1,7 @@
 import json
 import uuid
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
@@ -22,12 +23,27 @@ from .voting import (
 POLLS_PER_PAGE = 10
 
 
+def render_card_list(request, template, polls, **context):
+    page = Paginator(polls.for_cards(), POLLS_PER_PAGE).get_page(request.GET.get("sayfa"))
+    page.object_list = prepare_cards(list(page.object_list), request)
+    response = render(request, template, {"page": page, **context})
+    return ensure_voter_cookie(request, response)
+
+
 @require_GET
 def home(request):
-    paginator = Paginator(Poll.objects.visible().for_cards(), POLLS_PER_PAGE)
-    page = paginator.get_page(request.GET.get("sayfa"))
-    page.object_list = prepare_cards(list(page.object_list), request)
-    return ensure_voter_cookie(request, render(request, "polls/home.html", {"page": page}))
+    polls = Poll.objects.visible()
+    is_popular = request.GET.get("sirala") == "populer"
+    if is_popular:
+        polls = polls.popular()
+    return render_card_list(request, "polls/home.html", polls, is_popular=is_popular)
+
+
+@login_required
+@require_GET
+def my_polls(request):
+    """Tek istisna: sahibi gizlenen anketini de burada görür."""
+    return render_card_list(request, "polls/my_polls.html", request.user.polls.all())
 
 
 @require_GET
@@ -105,3 +121,13 @@ def poll_vote(request, poll_id):
         return JsonResponse({"error": "Bu anket artık yok."}, status=404)
     payload = results_payload(poll, vote.option_id)
     return JsonResponse({"error": "Zaten oy kullandın.", **payload}, status=409)
+
+
+@require_POST
+def poll_delete(request, poll_id):
+    if not request.user.is_authenticated:
+        # login_required kullanılmaz: girişten sonra bu adrese GET ile dönmek 405 verirdi.
+        return redirect("accounts:login")
+    get_object_or_404(request.user.polls, pk=poll_id).delete()
+    messages.success(request, "Anketin silindi.")
+    return redirect("polls:mine")

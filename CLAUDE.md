@@ -38,10 +38,12 @@ Lint aracı ve build adımı yoktur. İlk kurulum (`.env` oluşturma) README.md'
 - Giriş e-postası büyük/küçük harfe duyarlı aranır; `LoginForm` onu küçültür. `/yonetim/` girişi Django'nun kendi formunu kullanır, orada e-posta küçük harfle yazılmalıdır.
 - Yerel `.env` canlı Supabase'i gösterebilir. Elle deneme yaparken ortamda `DATABASE_URL` boş verilirse (`DATABASE_URL= ` / `$env:DATABASE_URL=' '`) SQLite kullanılır.
 - `asgi.py` bilerek yoktur: Vercel giriş noktasını `WSGI_APPLICATION` ayarından bulur.
-- Herkese açık her sorgu `Poll.objects.visible()` ile başlar, yoksa gizlenen anketler sızar; kart basan sayfalar `for_cards()` ile N+1 sorguyu önler.
+- Herkese açık her sorgu `Poll.objects.visible()` ile başlar, yoksa gizlenen anketler sızar (tek istisna, sahibinin gördüğü `/anketlerim/`); kart basan sayfalar `for_cards()` ile N+1 sorguyu önler.
 - Seçenekler formda aynı `option` adıyla gönderilir; doğrulamaları Django alanı olarak değil `PollForm.clean()` içindedir.
 - Yönetici kendi hesabını panelden silemez (`accounts/admin.py`); yayınlanmış anket panelden de düzenlenemez, yalnızca gizlenir veya silinir.
 - Oylama kuralları `polls/voting.py` içindedir. Kart şablonu `prepare_cards()`'ın eklediği alanları (`can_vote`, `show_results`, `total_votes`) bekler; kart basan her yeni sayfa onu çağırmalı ve yanıtı `ensure_voter_cookie()` ile döndürmelidir.
+- `check --deploy` iki uyarı verir (W004 HSTS, W008 HTTPS yönlendirmesi); ikisini de Vercel sağladığı için ayar eklenmedi.
+- `500.html` bağlamsız basılır (`request`, `user` yok); şablonunda bunlara güvenme.
 - `main`'e push canlıya yayınlar ama migration çalıştırmaz: yeni migration varsa **önce** Supabase'e uygulanır, sonra push edilir.
 - Şablonlar uygulama klasörlerinde değil, kökteki `templates/<uygulama>/` altındadır.
 
@@ -97,7 +99,7 @@ kararsizim/
 ├── accounts/              # kullanıcı modeli, kayıt, giriş, çıkış
 ├── polls/                 # anket, seçenek, oy
 ├── templates/             # base.html, accounts/, polls/, 404.html, 500.html
-└── static/                # css/style.css, js/vote.js, js/poll_form.js
+└── static/                # css/style.css, js/vote.js, js/poll_form.js, js/copy_link.js
 ```
 
 ## 4. Veri Modeli
@@ -328,9 +330,9 @@ DATABASES["default"]["OPTIONS"] = {"prepare_threshold": None, "sslmode": "requir
 **Yapılacaklar:** "Anketlerim", anket silme, popüler sıralama, bağlantı kopyalama, boş durumlar, 404/500 sayfaları, mobil kontrol, N+1 sorgu kontrolü (`select_related`, `prefetch_related`, `annotate`), production ayarları.
 
 **Kabul kriterleri:**
-- [ ] 360 px genişlikte yatay kaydırma yok
-- [ ] Başkasının anketi silinemiyor
-- [ ] `python manage.py check --deploy` çıktısı gözden geçirildi
+- [x] 360 px genişlikte yatay kaydırma yok
+- [x] Başkasının anketi silinemiyor
+- [x] `python manage.py check --deploy` çıktısı gözden geçirildi
 - [ ] Production'da uçtan uca deneme başarılı: kayıt → anket → gizli sekmede oy
 
 **Prompt:**

@@ -425,3 +425,138 @@ class ResultVisibilityTests(TestCase):
                 self.assertNotContains(response, 'type="radio"')
                 self.assertContains(response, 'class="option-mark">', count=1)
                 self.assertContains(response, 'class="option-mark" hidden>', count=1)
+
+
+def add_votes(poll, count):
+    for _ in range(count):
+        Vote.objects.create(poll=poll, option=poll.options.first(), voter_token=uuid4())
+
+
+class PopularSortTests(TestCase):
+    url = reverse_lazy("polls:home")
+
+    def test_most_voted_first_and_ties_newest_first(self):
+        user = create_user()
+        old_tie, popular, new_tie, hidden = (
+            create_poll(user, f"Soru numara {i}") for i in range(4)
+        )
+        add_votes(popular, 3)
+        add_votes(old_tie, 1)
+        add_votes(new_tie, 1)
+        add_votes(hidden, 5)
+        Poll.objects.filter(pk=hidden.pk).update(is_hidden=True)
+        response = self.client.get(self.url, {"sirala": "populer"})
+        self.assertEqual(list(response.context["page"]), [popular, new_tie, old_tie])
+        self.assertContains(response, "Toplam 3 oy")
+        # Bilinmeyen değer varsayılan sıralamaya düşer.
+        response = self.client.get(self.url, {"sirala": "x"})
+        self.assertEqual(list(response.context["page"]), [new_tie, popular, old_tie])
+
+    def test_pagination_keeps_sort(self):
+        user = create_user()
+        for i in range(11):
+            create_poll(user, f"Soru numara {i}")
+        response = self.client.get(self.url, {"sirala": "populer"})
+        self.assertContains(response, "?sirala=populer&amp;sayfa=2")
+
+    def test_query_count_does_not_grow_with_polls(self):
+        for i in range(5):
+            add_votes(create_poll(create_user(f"uye_{i}")), 2)
+        with self.assertNumQueries(3):
+            self.client.get(self.url, {"sirala": "populer"})
+
+
+class MyPollsTests(TestCase):
+    url = reverse_lazy("polls:mine")
+
+    def setUp(self):
+        self.user = create_user()
+
+    def test_visitor_is_sent_to_login(self):
+        login_url = f"{reverse('accounts:login')}?next={self.url}"
+        self.assertRedirects(self.client.get(self.url), login_url)
+
+    def test_lists_only_own_polls(self):
+        own = create_poll(self.user)
+        create_poll(create_user("baska"))
+        self.client.force_login(self.user)
+        response = self.client.get(self.url)
+        self.assertEqual(list(response.context["page"]), [own])
+        self.assertNotContains(response, self.user.email)
+
+    def test_empty_state(self):
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get(self.url), "Henüz anket açmadın.")
+
+    def test_hidden_poll_is_labelled_without_link_or_voting(self):
+        poll = create_poll(self.user, is_hidden=True)
+        self.client.force_login(self.user)
+        response = self.client.get(self.url)
+        self.assertContains(response, "Gizlendi")
+        self.assertContains(response, reverse("polls:delete", args=[poll.pk]))
+        self.assertNotContains(response, f'"{poll.get_absolute_url()}"')
+        self.assertNotContains(response, 'type="radio"')
+
+    def test_query_count_does_not_grow_with_polls(self):
+        for _ in range(5):
+            create_poll(self.user)
+        self.client.force_login(self.user)
+        with self.assertNumQueries(6):  # oturum, kullanıcı, sayım, anket, seçenekler, oylar
+            self.client.get(self.url)
+
+
+class PollDeleteTests(TestCase):
+    def setUp(self):
+        self.author = create_user("sahip")
+        self.poll = create_poll(self.author)
+        self.url = reverse("polls:delete", args=[self.poll.pk])
+
+    def test_author_can_delete_with_votes(self):
+        add_votes(self.poll, 2)
+        self.client.force_login(self.author)
+        response = self.client.post(self.url, follow=True)
+        self.assertRedirects(response, reverse("polls:mine"))
+        self.assertContains(response, "Anketin silindi.")
+        for model in (Poll, Option, Vote):
+            self.assertFalse(model.objects.exists())
+
+    def test_author_can_delete_hidden_poll(self):
+        Poll.objects.update(is_hidden=True)
+        self.client.force_login(self.author)
+        self.client.post(self.url)
+        self.assertFalse(Poll.objects.exists())
+
+    def test_others_cannot_delete(self):
+        self.assertRedirects(self.client.post(self.url), reverse("accounts:login"))
+        # Yönetici bile bu adresten silemez; onun yolu yönetim panelidir.
+        for user in (create_user("baska"), create_user("yetkili", is_staff=True)):
+            self.client.force_login(user)
+            self.assertEqual(self.client.post(self.url).status_code, 404)
+        self.assertTrue(Poll.objects.exists())
+
+    def test_requires_post_and_csrf_token(self):
+        self.client.force_login(self.author)
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+        strict = Client(enforce_csrf_checks=True)
+        strict.force_login(self.author)
+        self.assertEqual(strict.post(self.url).status_code, 403)
+        self.assertTrue(Poll.objects.exists())
+
+    def test_delete_button_is_shown_only_to_author(self):
+        detail = self.poll.get_absolute_url()
+        self.assertNotContains(self.client.get(detail), self.url)
+        self.client.force_login(self.author)
+        self.assertContains(self.client.get(detail), self.url)
+
+
+class ErrorPageTests(TestCase):
+    def test_404_page(self):
+        response = self.client.get("/olmayan-sayfa/")
+        self.assertContains(response, "Bu sayfayı bulamadık", status_code=404)
+
+    def test_500_page(self):
+        self.client.raise_request_exception = False
+        with patch("polls.views.render_card_list", side_effect=RuntimeError):
+            response = self.client.get(reverse("polls:home"))
+        self.assertContains(response, "Bir sorun oluştu", status_code=500)
+        self.assertNotContains(response, "Giriş", status_code=500)

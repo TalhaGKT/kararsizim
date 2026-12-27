@@ -3,9 +3,12 @@
   <p class="poll-meta">
     <strong>@{{ poll.author.username }}</strong> ·
     <time datetime="{{ poll.created_at|date:'c' }}" title="{{ poll.created_at|date:'j F Y H:i' }}">{{ poll.created_at|naturaltime }}</time>
+    {% if poll.is_hidden %}<span class="badge">Gizlendi</span>{% endif %}
   </p>
   {% if is_detail %}
   <h1 class="poll-question" id="soru-{{ poll.pk }}">{{ poll.question }}</h1>
+  {% elif poll.is_hidden %}
+  <h2 class="poll-question" id="soru-{{ poll.pk }}">{{ poll.question }}</h2>
   {% else %}
   <h2 class="poll-question" id="soru-{{ poll.pk }}"><a href="{{ poll.get_absolute_url }}">{{ poll.question }}</a></h2>
   {% endif %}
@@ -30,4 +33,23 @@
     </div>
     <p class="vote-status" role="status" tabindex="-1"></p>
   </form>
+  {% if poll.is_hidden %}
+  <p class="help">Bu anketi yönetici gizledi. Yalnızca sen görüyorsun.</p>
+  {% endif %}
+  <div class="poll-actions">
+    {% if not poll.is_hidden %}
+    <button class="button button-ghost copy-link" type="button" data-url="{{ poll.get_absolute_url }}" hidden>Bağlantıyı kopyala</button>
+    <span class="copy-status" role="status"></span>
+    {% endif %}
+    {% if poll.can_delete %}
+    <details class="poll-delete">
+      <summary>Anketi sil</summary>
+      <form method="post" action="{% url 'polls:delete' poll.pk %}">
+        {% csrf_token %}
+        <p>Anket ve aldığı oylar kalıcı olarak silinecek. Emin misin?</p>
+        <button class="button button-danger" type="submit">Evet, sil</button>
+      </form>
+    </details>
+    {% endif %}
+  </div>
 </article>
