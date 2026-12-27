@@ -15,8 +15,10 @@
   <header class="site-header">
     <nav class="container" aria-label="Ana menü">
       <a class="logo" href="{% url 'polls:home' %}">Kararsızım <span aria-hidden="true">🤔</span></a>
+      <a class="button nav-create" href="{% url 'polls:create' %}">Anket Oluştur</a>
       <div class="nav-actions">
         {% if user.is_authenticated %}
+        {% if user.is_staff %}<a class="button button-ghost nav-admin" href="{% url 'admin:index' %}">Yönetim</a>{% endif %}
         <span class="nav-user">@{{ user.username }}</span>
         <form method="post" action="{% url 'accounts:logout' %}">
           {% csrf_token %}
@@ -24,7 +26,7 @@
         </form>
         {% else %}
         <a class="button button-ghost" href="{% url 'accounts:login' %}">Giriş</a>
-        <a class="button" href="{% url 'accounts:signup' %}">Kayıt ol</a>
+        <a class="button button-ghost" href="{% url 'accounts:signup' %}">Kayıt ol</a>
         {% endif %}
       </div>
     </nav>
@@ -32,5 +34,6 @@
   <main id="icerik" class="container">
     {% block content %}{% endblock %}
   </main>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

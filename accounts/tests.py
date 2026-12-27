@@ -61,6 +61,26 @@ class UserAdminTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(User.objects.filter(email="yeni@example.com").exists())
 
+    def test_admin_cannot_delete_own_account_but_can_delete_others(self):
+        me = User.objects.create_superuser(username="ben", email="ben@example.com", password="x")
+        other = User.objects.create_user(username="diger", email="d@example.com", password="x")
+        self.client.force_login(me)
+
+        def delete(user):
+            url = reverse("admin:accounts_user_delete", args=[user.pk])
+            return self.client.post(url, {"post": "yes"})
+
+        self.assertEqual(delete(me).status_code, 403)
+        # Toplu silmede kendisi de seçiliyse hiçbir hesap silinmez.
+        self.client.post(
+            reverse("admin:accounts_user_changelist"),
+            {"action": "delete_selected", "_selected_action": [me.pk, other.pk], "post": "yes"},
+        )
+        self.assertEqual(User.objects.filter(pk__in=[me.pk, other.pk]).count(), 2)
+
+        self.assertEqual(delete(other).status_code, 302)
+        self.assertFalse(User.objects.filter(pk=other.pk).exists())
+
 
 def signup_data(**overrides):
     return {

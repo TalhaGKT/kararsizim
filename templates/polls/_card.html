@@ -1,0 +1,17 @@
+{% load humanize %}
+<article class="card poll">
+  <p class="poll-meta">
+    <strong>@{{ poll.author.username }}</strong> ·
+    <time datetime="{{ poll.created_at|date:'c' }}" title="{{ poll.created_at|date:'j F Y H:i' }}">{{ poll.created_at|naturaltime }}</time>
+  </p>
+  {% if is_detail %}
+  <h1 class="poll-question">{{ poll.question }}</h1>
+  {% else %}
+  <h2 class="poll-question"><a href="{{ poll.get_absolute_url }}">{{ poll.question }}</a></h2>
+  {% endif %}
+  <ul class="options">
+    {% for option in poll.options.all %}
+    <li class="option option-{{ option.position }}">{{ option.text }}</li>
+    {% endfor %}
+  </ul>
+</article>

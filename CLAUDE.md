@@ -38,6 +38,10 @@ Lint aracı ve build adımı yoktur. İlk kurulum (`.env` oluşturma) README.md'
 - Giriş e-postası büyük/küçük harfe duyarlı aranır; `LoginForm` onu küçültür. `/yonetim/` girişi Django'nun kendi formunu kullanır, orada e-posta küçük harfle yazılmalıdır.
 - Yerel `.env` canlı Supabase'i gösterebilir. Elle deneme yaparken ortamda `DATABASE_URL` boş verilirse (`DATABASE_URL= ` / `$env:DATABASE_URL=' '`) SQLite kullanılır.
 - `asgi.py` bilerek yoktur: Vercel giriş noktasını `WSGI_APPLICATION` ayarından bulur.
+- Herkese açık her sorgu `Poll.objects.visible()` ile başlar, yoksa gizlenen anketler sızar; kart basan sayfalar `for_cards()` ile N+1 sorguyu önler.
+- Seçenekler formda aynı `option` adıyla gönderilir; doğrulamaları Django alanı olarak değil `PollForm.clean()` içindedir.
+- Yönetici kendi hesabını panelden silemez (`accounts/admin.py`); yayınlanmış anket panelden de düzenlenemez, yalnızca gizlenir veya silinir.
+- `main`'e push canlıya yayınlar ama migration çalıştırmaz: yeni migration varsa **önce** Supabase'e uygulanır, sonra push edilir.
 - Şablonlar uygulama klasörlerinde değil, kökteki `templates/<uygulama>/` altındadır.
 
 ## 1. Ürün Özeti
@@ -300,9 +304,9 @@ DATABASES["default"]["OPTIONS"] = {"prepare_threshold": None, "sslmode": "requir
 **Yapılacaklar:** Poll ve Option modelleri, oluşturma formu (`poll_form.js`), ana akış, detay sayfası, sayfalama, admin'de anket gizleme.
 
 **Kabul kriterleri:**
-- [ ] 1 veya 6 seçenekli anket sunucu tarafından reddediliyor
-- [ ] Ziyaretçi `/anket/yeni/` adresinde girişe yönlendiriliyor, girişten sonra forma dönüyor
-- [ ] Akışta soru, seçenekler, kullanıcı adı ve tarih görünüyor
+- [x] 1 veya 6 seçenekli anket sunucu tarafından reddediliyor
+- [x] Ziyaretçi `/anket/yeni/` adresinde girişe yönlendiriliyor, girişten sonra forma dönüyor
+- [x] Akışta soru, seçenekler, kullanıcı adı ve tarih görünüyor
 
 **Prompt:**
 > CLAUDE.md'ye göre Faz 2'yi uygula. Seçenek sayısı kuralı için test yaz.
@@ -339,6 +343,6 @@ Oy ve anket için hız sınırlama, anket bildirme (şikâyet), anket süresi, k
 ## Durum
 - [x] Faz 0
 - [x] Faz 1
-- [ ] Faz 2
+- [x] Faz 2
 - [ ] Faz 3
 - [ ] Faz 4

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+
+{% block title %}{{ poll.question }} · Kararsızım{% endblock %}
+
+{% block content %}
+{% include "polls/_card.html" with is_detail=True %}
+<p class="form-footer"><a href="{% url 'polls:home' %}">← Tüm anketler</a></p>
+{% endblock %}

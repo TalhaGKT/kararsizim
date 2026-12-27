@@ -16,3 +16,10 @@ class UserAdmin(DjangoUserAdmin):
             },
         ),
     )
+
+    def has_delete_permission(self, request, obj=None):
+        # Yönetici yanlışlıkla kendi hesabını silip panele erişimini kaybetmesin.
+        # Listedeki toplu silme de her hesap için bu kontrolü yapar.
+        if obj == request.user:
+            return False
+        return super().has_delete_permission(request, obj)
