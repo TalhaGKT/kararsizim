@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Gizlilik · Kararsızım{% endblock %}
+
+{% block content %}
+{% with owner="TalhaGKT" contact="mtg.gkty@yandex.com" %}
+<article class="card prose">
+  <h1>Gizlilik ve aydınlatma metni</h1>
+  <p class="help">Son güncelleme: 27 Aralık 2026</p>
+  <p>Kararsızım, kararsız kaldığın konularda insanlara anketle danışabildiğin bir site. Bu metin hangi bilgileri neden tuttuğumuzu ve haklarını anlatır.</p>
+
+  <h2>Kısaca</h2>
+  <ul>
+    <li>E-postan sitede kimseye gösterilmez, yalnızca giriş için kullanılır.</li>
+    <li>Reklam ve ziyaretçi takip aracı kullanmıyoruz, bilgilerini satmıyoruz.</li>
+    <li>Oy vermek için üye olman gerekmez.</li>
+  </ul>
+
+  <h2>Sorumlu kim?</h2>
+  <p>6698 sayılı Kişisel Verilerin Korunması Kanunu'na (KVKK) göre veri sorumlusu {{ owner }}. Bize <a href="mailto:{{ contact }}">{{ contact }}</a> adresinden ulaşabilirsin.</p>
+
+  <h2>Hangi bilgileri, neden tutuyoruz?</h2>
+  <h3>Üye olursan</h3>
+  <ul>
+    <li><strong>Kullanıcı adın:</strong> Açtığın anketlerde herkese görünür.</li>
+    <li><strong>E-postan:</strong> Giriş yapman için. Site yöneticisi dışında kimse göremez.</li>
+    <li><strong>Parolan:</strong> Açık haliyle değil, geri çevrilemeyen bir özet olarak saklanır.</li>
+    <li><strong>Kayıt ve son giriş zamanın:</strong> Hesabının güvenliği için.</li>
+  </ul>
+  <h3>Anket açarsan</h3>
+  <p>Sorun, seçeneklerin, kullanıcı adın ve tarih herkese açıktır. Anketine kendinin veya başkalarının özel bilgilerini yazma.</p>
+  <h3>Oy verirsen</h3>
+  <p>Seçimin, zamanı ve tarayıcına verdiğimiz rastgele numara kaydedilir. Üyeysen oy hesabınla da ilişkilendirilir. Bunu herkesin bir kez oy vermesi için yaparız. Sitede yalnızca toplam sonuçlar görünür, kimin neye oy verdiği gösterilmez.</p>
+  <h3>Şikâyet gönderirsen</h3>
+  <p>Seçtiğin neden, zamanı, tarayıcı numaran ve üyeysen hesabın kaydedilir. Şikâyet eden üyeyi yönetici görebilir, anketin sahibi göremez.</p>
+  <h3>Kötüye kullanımı önlemek için</h3>
+  <p>Oy, kayıt, şikâyet ve hatalı giriş sayısını sınırlamak için internet (IP) adresinin karıştırılmış bir kodunu tutarız, adresin kendisini veritabanımıza yazmayız. Bir günden eski kodlar, sitede bu tür bir sonraki işlem yapıldığında silinir.</p>
+
+  <h2>Hukuki sebep</h2>
+  <p>Üyelik ve anket bilgilerini sana bu hizmeti sunabilmek için (KVKK m. 5/2-c), tek oy, şikâyet ve güvenlik kayıtlarını ise siteyi kötüye kullanıma karşı koruma yönündeki meşru menfaatimiz için (KVKK m. 5/2-f) işleriz. Bilgileri kayıt ve anket formlarından ve çerezler aracılığıyla elektronik ortamda toplarız.</p>
+
+  <h2>Çerezler</h2>
+  <p>Yalnızca sitenin çalışması için gereken çerezleri kullanırız:</p>
+  <ul>
+    <li><strong>sessionid:</strong> Giriş yapınca oturumunu açık tutar. 2 hafta.</li>
+    <li><strong>csrftoken:</strong> Formları sahte isteklere karşı korur. Yaklaşık 1 yıl.</li>
+    <li><strong>voter_token:</strong> Aynı tarayıcıdan ikinci kez oy verilmesini önler. 1 yıl.</li>
+    <li><strong>messages:</strong> "Anketin silindi" gibi kısa bildirimleri bir sonraki sayfaya taşır, gösterilince silinir.</li>
+  </ul>
+
+  <h2>Kimlerle paylaşılıyor?</h2>
+  <p>Siteyi çalıştırmak için şu hizmetleri kullanıyoruz. Bu şirketler veya sunucuları yurt dışında olduğu için bilgilerin yurt dışında işlenir:</p>
+  <ul>
+    <li><strong>Supabase:</strong> Veritabanı, Almanya'nın Frankfurt kentindeki sunucuda durur.</li>
+    <li><strong>Vercel:</strong> Siteyi yayınlar. Her ziyarette IP adresin gibi teknik bilgileri işler.</li>
+    <li><strong>Google Fonts:</strong> Yazı tipi Google'dan yüklenir, bu sırada tarayıcın IP adresini Google'a iletir.</li>
+  </ul>
+  <p>Bunun dışında bilgilerini yalnızca yasal bir zorunluluk olursa yetkili kurumlarla paylaşırız.</p>
+
+  <h2>Ne kadar süre saklıyoruz?</h2>
+  <ul>
+    <li>Hesap bilgilerin, hesabın silinene kadar.</li>
+    <li>Anketlerin ve oyları, sen veya yönetici silene kadar. Kendi anketini "Anketlerim" sayfasından silebilirsin.</li>
+    <li>Hesabın silinirse anketlerin, hesabınla verdiğin oylar ve şikâyetler de silinir.</li>
+  </ul>
+  <p>Hesabını sildirmek için kayıtlı e-postandan bize yazman yeterli.</p>
+
+  <h2>Hakların</h2>
+  <p>KVKK'nın 11. maddesine göre bilgilerinin işlenip işlenmediğini ve kimlere aktarıldığını öğrenebilir, düzeltilmesini veya silinmesini isteyebilir, işlenmesine itiraz edebilir ve zarara uğrarsan giderilmesini talep edebilirsin. <a href="mailto:{{ contact }}">{{ contact }}</a> adresine yaz, başvurunu en geç 30 gün içinde ücretsiz yanıtlarız. Yanıttan memnun kalmazsan Kişisel Verileri Koruma Kurulu'na şikâyette bulunabilirsin.</p>
+</article>
+{% endwith %}
+{% endblock %}

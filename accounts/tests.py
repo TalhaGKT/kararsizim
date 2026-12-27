@@ -294,3 +294,12 @@ class RateLimitTests(TestCase):
             )
         self.assertContains(response, LIMIT_MESSAGE)
         self.assertEqual(User.objects.count(), limit)
+
+
+class PrivacyPageTests(TestCase):
+    def test_page_is_public_and_linked(self):
+        url = reverse("privacy")
+        self.assertContains(self.client.get(url), "Gizlilik ve aydınlatma metni")
+        self.assertContains(self.client.get(reverse("polls:home")), f'href="{url}"')
+        # Kayıt sayfasında iki bağlantı olur: formda ve sayfa altında.
+        self.assertContains(self.client.get(reverse("accounts:signup")), f'href="{url}"', count=2)

@@ -7,6 +7,7 @@
   <h1>Aramıza katıl</h1>
   <form method="post" novalidate>
     {% include "accounts/_form_fields.html" %}
+    <p class="help signup-note">Bilgilerini nasıl kullandığımızı <a href="{% url 'privacy' %}">gizlilik metninde</a> okuyabilirsin.</p>
     <button class="button button-block" type="submit">Kayıt ol</button>
   </form>
   <p class="form-footer">Zaten üye misin? <a href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Giriş yap</a></p>

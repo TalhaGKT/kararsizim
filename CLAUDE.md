@@ -43,6 +43,7 @@ Lint aracı ve build adımı yoktur. İlk kurulum (`.env` oluşturma) README.md'
 - Yönetici kendi hesabını panelden silemez (`accounts/admin.py`); yayınlanmış anket panelden de düzenlenemez, yalnızca gizlenir veya silinir.
 - Oylama kuralları `polls/voting.py` içindedir. Kart şablonu `prepare_cards()`'ın eklediği alanları (`can_vote`, `show_results`, `total_votes`) bekler; kart basan her yeni sayfa onu çağırmalı ve yanıtı `ensure_voter_cookie()` ile döndürmelidir.
 - Hız sınırları `accounts/ratelimit.py` içindeki `LIMITS`'tedir ve veritabanında sayılır. Ziyaretçi adresi `CLIENT_IP_HEADER` ayarından okunur; canlıda Vercel'in yazdığı `X-Real-IP`'dir, site başka bir yere taşınırsa bu ayar gözden geçirilmelidir.
+- `templates/privacy.html` sitenin tuttuğu verileri, çerezleri ve dış hizmetleri tek tek sayar; bunlardan biri değişirse metin de güncellenir.
 - `check --deploy` iki uyarı verir (W004 HSTS, W008 HTTPS yönlendirmesi); ikisini de Vercel sağladığı için ayar eklenmedi.
 - `500.html` bağlamsız basılır (`request`, `user` yok); şablonunda bunlara güvenme.
 - `main`'e push canlıya yayınlar ama migration çalıştırmaz: yeni migration varsa **önce** Supabase'e uygulanır, sonra push edilir.
@@ -200,6 +201,7 @@ IP adresi açık saklanmaz; `SECRET_KEY` ile özeti tutulur ve bir günden eski 
 | `/kayit/` | GET, POST | Kayıt (kullanıcı adı, e-posta, parola, parola tekrar) | Ziyaretçi |
 | `/giris/` | GET, POST | Giriş | Ziyaretçi |
 | `/cikis/` | POST | Çıkış | Üye |
+| `/gizlilik/` | GET | Gizlilik ve aydınlatma metni | Herkes |
 | `/yonetim/` | — | Django admin | Yönetici |
 
 Gizlenmiş anketler herkese açık sayfalarda listelenmez; detay ve oy adresleri 404 döner.
@@ -358,7 +360,7 @@ DATABASES["default"]["OPTIONS"] = {"prepare_threshold": None, "sslmode": "requir
 
 ### Faz 5 — Duyuru öncesi eksikler
 - **5A:** hız sınırlama ve şikâyet
-- **5B:** parola sıfırlama (e-posta servisi seçilecek)
+- **5B:** parola sıfırlama (ertelendi; e-posta servisi seçilecek)
 - **5C:** gizlilik metni (KVKK)
 
 > Not: Site geniş kitleye duyurulmadan önce üçü de tamamlanmalı.
@@ -374,4 +376,4 @@ Anket süresi, kategoriler, arama, e-posta doğrulama, yorumlar, paylaşım gör
 - [x] Faz 4
 - [x] Faz 5A
 - [ ] Faz 5B
-- [ ] Faz 5C
+- [x] Faz 5C
