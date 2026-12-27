@@ -54,13 +54,28 @@ def vote_results(options):
     return total
 
 
+def vote_note(user, vote):
+    """Kişi bu oyu şu anki oturumuyla vermediyse neden oy veremediğini açıklar."""
+    if vote is None or vote.user_id == user.pk:
+        return ""
+    if user.is_authenticated:
+        return "Bu tarayıcıdan üye girişi yapılmadan oy verilmiş, bu yüzden tekrar oy veremezsin."
+    return "Bu tarayıcıdan üye hesabıyla oy verilmiş, bu yüzden tekrar oy veremezsin."
+
+
 def prepare_cards(polls, request):
     """Kart şablonunun kullandığı oy bilgilerini anketlere ekler."""
     votes = previous_votes(request.user, read_voter_token(request)).filter(poll__in=polls)
-    voted_options = dict(votes.values_list("poll_id", "option_id"))
+    votes_by_poll = {}
+    for vote in votes:
+        # Üyenin hem kendi oyu hem bu tarayıcının üyeliksiz oyu olabilir; kendi oyu önceliklidir.
+        if vote.poll_id not in votes_by_poll or vote.user_id == request.user.pk:
+            votes_by_poll[vote.poll_id] = vote
     for poll in polls:
         poll.total_votes = vote_results(poll.options.all())
-        poll.voted_option_id = voted_options.get(poll.pk)
+        vote = votes_by_poll.get(poll.pk)
+        poll.voted_option_id = vote.option_id if vote else None
+        poll.vote_note = vote_note(request.user, vote)
         poll.can_vote = poll.voted_option_id is None and not poll.is_hidden
         poll.can_delete = poll.author_id == request.user.pk
         poll.show_results = not poll.can_vote or poll.can_delete

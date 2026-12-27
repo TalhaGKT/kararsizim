@@ -31,6 +31,7 @@
       <span class="poll-total">Toplam {{ poll.total_votes }} oy</span>
       {% if poll.can_vote %}<button class="button" type="submit" disabled>Oy ver</button>{% endif %}
     </div>
+    {% if poll.vote_note %}<p class="help">{{ poll.vote_note }}</p>{% endif %}
     <p class="vote-status" role="status" tabindex="-1"></p>
   </form>
   {% if poll.is_hidden %}

@@ -426,6 +426,28 @@ class ResultVisibilityTests(TestCase):
                 self.assertContains(response, 'class="option-mark">', count=1)
                 self.assertContains(response, 'class="option-mark" hidden>', count=1)
 
+    def test_explains_why_another_session_blocks_voting(self):
+        url = self.poll.get_absolute_url()
+        as_visitor = "Bu tarayıcıdan üye girişi yapılmadan oy verilmiş"
+        as_member = "Bu tarayıcıdan üye hesabıyla oy verilmiş"
+        vote_url = reverse("polls:vote", args=[self.poll.pk])
+        data = {"option_id": self.option.pk}
+        member = create_user("uye")
+
+        self.client.post(vote_url, data, content_type="application/json")
+        self.assertNotContains(self.client.get(url), "Bu tarayıcıdan")
+        self.client.force_login(member)
+        self.assertContains(self.client.get(url), as_visitor)
+
+        other = Client()
+        other.force_login(member)
+        other.post(vote_url, data, content_type="application/json")
+        self.assertNotContains(other.get(url), "Bu tarayıcıdan")
+        # İlk tarayıcıda artık üyenin kendi oyu da var: açıklama gerekmez.
+        self.assertNotContains(self.client.get(url), "Bu tarayıcıdan")
+        other.post(reverse("accounts:logout"))
+        self.assertContains(other.get(url), as_member)
+
 
 def add_votes(poll, count):
     for _ in range(count):
