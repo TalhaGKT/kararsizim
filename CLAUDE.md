@@ -333,7 +333,7 @@ DATABASES["default"]["OPTIONS"] = {"prepare_threshold": None, "sslmode": "requir
 - [x] 360 px genişlikte yatay kaydırma yok
 - [x] Başkasının anketi silinemiyor
 - [x] `python manage.py check --deploy` çıktısı gözden geçirildi
-- [ ] Production'da uçtan uca deneme başarılı: kayıt → anket → gizli sekmede oy
+- [x] Production'da uçtan uca deneme başarılı: kayıt → anket → gizli sekmede oy
 
 **Prompt:**
 > CLAUDE.md'ye göre Faz 4'ü uygula ve yayına hazırlık kontrolü yap.
@@ -348,4 +348,4 @@ Oy ve anket için hız sınırlama, anket bildirme (şikâyet), anket süresi, k
 - [x] Faz 1
 - [x] Faz 2
 - [x] Faz 3
-- [ ] Faz 4
+- [x] Faz 4
