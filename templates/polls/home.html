@@ -1,9 +1,13 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block content %}
-<section class="hero">
-  <h1>Kararsız mı kaldın?</h1>
-  <p>Sor, insanlar oylasın. Sen de rahatla.</p>
+<section class="hero hero-home">
+  <div>
+    <h1>Kararsız mı kaldın?</h1>
+    <p>Sor, insanlar oylasın. Sen de rahatla.</p>
+  </div>
+  <img src="{% static 'img/hero.svg' %}" alt="" width="480" height="260">
 </section>
 {% if page.paginator.count %}
 <nav class="sort" aria-label="Sıralama">
@@ -15,6 +19,7 @@
 {% include "polls/_card.html" %}
 {% empty %}
 <section class="card empty-state">
+  <img src="{% static 'img/ballot.svg' %}" alt="" width="240" height="180">
   <p>Henüz anket yok. İlk kararsız sen ol!</p>
 </section>
 {% endfor %}

@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Sayfa bulunamadı · Kararsızım{% endblock %}
 
 {% block content %}
 <section class="card empty-state">
+  <img src="{% static 'img/lost.svg' %}" alt="" width="240" height="180">
   <h1>Bu sayfayı bulamadık</h1>
   <p>Anket silinmiş veya adres yanlış yazılmış olabilir.</p>
   <a class="button" href="{% url 'polls:home' %}">Anketlere dön</a>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" width="240" height="180">
+  <style>
+    .bob { animation: bob 3s ease-in-out infinite alternate; }
+    .late { animation-delay: -1.5s; }
+    @keyframes bob { to { transform: translateY(-7px); } }
+    @media (prefers-reduced-motion: reduce) { .bob { animation: none; } }
+  </style>
+  <path d="M22 112C6 60 62 14 122 22s104 20 98 82-52 60-104 60-82-8-94-52z" fill="#EEE8FC"/>
+  <ellipse cx="120" cy="164" rx="72" ry="7" fill="#1E1B2E" opacity=".08"/>
+  <g transform="translate(120 58) rotate(-6)"><g class="bob"><rect x="-27" y="-36" width="54" height="74" rx="8" fill="#FFF"/>
+    <rect x="-17" y="-24" width="34" height="8" rx="4" fill="#FF5C7A"/><rect x="-17" y="-10" width="24" height="8" rx="4" fill="#FFC93C"/><rect x="-17" y="4" width="29" height="8" rx="4" fill="#2DD4A7"/></g></g>
+  <rect x="62" y="84" width="116" height="76" rx="14" fill="#6D28D9"/>
+  <rect x="54" y="76" width="132" height="22" rx="11" fill="#5419B0"/><rect x="82" y="84" width="76" height="6" rx="3" fill="#1E1B2E"/>
+  <g transform="translate(120 126) scale(.85)"><path d="M-11-12a11 11 0 1 1 16 10c-4 2-5 5-5 9" fill="none" stroke="#FFF" stroke-width="7" stroke-linecap="round"/><circle cy="19" r="4.5" fill="#FFF"/></g>
+</svg>

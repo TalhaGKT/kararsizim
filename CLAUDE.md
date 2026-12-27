@@ -102,7 +102,7 @@ kararsizim/
 ├── accounts/              # kullanıcı modeli, kayıt, giriş, çıkış
 ├── polls/                 # anket, seçenek, oy
 ├── templates/             # base.html, accounts/, polls/, 404.html, 500.html
-└── static/                # css/style.css, js/vote.js, js/poll_form.js, js/copy_link.js
+└── static/                # css/style.css, js/vote.js, js/poll_form.js, js/copy_link.js, img/*.svg (özgün çizimler)
 ```
 
 ## 4. Veri Modeli

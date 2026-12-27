@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Bir sorun oluştu · Kararsızım{% endblock %}
 
@@ -7,6 +8,7 @@
 
 {% block content %}
 <section class="card empty-state">
+  <img src="{% static 'img/lost.svg' %}" alt="" width="240" height="180">
   <h1>Bir sorun oluştu</h1>
   <p>Sorun bizden kaynaklanıyor. Biraz sonra tekrar dene.</p>
   <a class="button" href="{% url 'polls:home' %}">Ana sayfaya dön</a>
