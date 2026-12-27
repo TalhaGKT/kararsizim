@@ -1,0 +1,14 @@
+# Gizli bilgiler
+.env*
+!.env.example
+
+# Python / Django
+__pycache__/
+*.py[cod]
+.venv/
+db.sqlite3
+staticfiles/
+
+# Araçlar
+.idea/
+.vercel/
