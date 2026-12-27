@@ -274,10 +274,10 @@ DATABASES["default"]["OPTIONS"] = {"prepare_threshold": None, "sslmode": "requir
 **Yapılacaklar:** Django projesi, `accounts` ve `polls` uygulamaları, özel User modeli, ayarlar, `.env.example`, `.gitignore`, `base.html`, renk değişkenleri, basit ana sayfa, Supabase bağlantısı, Vercel'e ilk deploy, README (kurulum adımları).
 
 **Kabul kriterleri:**
-- [ ] `runserver` ile ana sayfa açılıyor
-- [ ] Migration'lar Supabase'e uygulandı
+- [x] `runserver` ile ana sayfa açılıyor
+- [x] Migration'lar Supabase'e uygulandı
 - [ ] Vercel adresinde sayfa CSS ile birlikte açılıyor
-- [ ] Supabase Data API kapalı veya RLS açık
+- [x] Supabase Data API kapalı veya RLS açık
 
 **Prompt:**
 > CLAUDE.md dosyasını oku ve yalnızca Faz 0'ı uygula. Önce planını göster. Supabase ve Vercel panellerinde benim yapmam gerekenleri adım adım anlat.
